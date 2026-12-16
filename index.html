@@ -5657,6 +5657,7 @@ function productRowHtml(p, idx){
         ${usaColor?`<div><label>Color</label><input value="${p.colorEn||''}" oninput="updateProduct(${idx},'colorEn',this.value)"></div>`:''}
       </div>` : ''}
       <div class="small" style="margin-top:4px;">Este producto no se pudo cruzar con el inventario, así que no descuenta stock automáticamente. Si sí está en inventario, cámbialo arriba en Producto/Modelo.</div>
+      <div style="margin-top:8px;"><label>Cantidad</label><input type="number" min="1" step="1" inputmode="numeric" value="${Math.max(1,parseInt(p.cantidad,10)||1)}" oninput="updateProduct(${idx},'cantidad',Math.max(1,parseInt(this.value,10)||1))" placeholder="1"></div>
       <div style="margin-top:8px;"><label>Precio (${(typeof kpMoneda==='function')?kpMoneda():'L.'})</label><input type="number" min="0" step="0.01" inputmode="decimal" id="priceInput_${idx}" placeholder="Precio" value="${p.precio!=null&&p.precio!==''&&Number(p.precio)>0?p.precio:''}" oninput="updateProductPrice(${idx},this.value)"></div>
     ` : `
     ${(usaTalla||usaColor) ? `<div class="grid2" style="margin-top:8px;">
@@ -5681,7 +5682,8 @@ function productRowHtml(p, idx){
       </div>`}
     <div class="small stockField" id="stockField_${idx}" style="margin-top:4px; font-weight:700;">${itSel ? `Stock disponible: ${itSel.cantidad}` : 'Stock disponible: —'}</div>
     ${loteHtml}
-    <div style="margin-top:8px;"><label>Precio (${(typeof kpMoneda==='function')?kpMoneda():'L.'})</label><input type="number" min="0" step="0.01" inputmode="decimal" id="priceInput_${idx}" placeholder="Precio" value="${p.precio!=null&&p.precio!==''&&Number(p.precio)>0?p.precio:''}" oninput="updateProductPrice(${idx},this.value)"></div>`}
+    <div style="margin-top:8px;"><label>Cantidad</label><input type="number" min="1" step="1" inputmode="numeric" value="${Math.max(1,parseInt(p.cantidad,10)||1)}" oninput="updateProduct(${idx},'cantidad',Math.max(1,parseInt(this.value,10)||1))" placeholder="1"></div>
+      <div style="margin-top:8px;"><label>Precio (${(typeof kpMoneda==='function')?kpMoneda():'L.'})</label><input type="number" min="0" step="0.01" inputmode="decimal" id="priceInput_${idx}" placeholder="Precio" value="${p.precio!=null&&p.precio!==''&&Number(p.precio)>0?p.precio:''}" oninput="updateProductPrice(${idx},this.value)"></div>`}
   </div>`;
 }
 let draftComprobantes = [];
@@ -8357,6 +8359,7 @@ function kpDashStats(day){
    `</div>`;
 }
 function renderDashboard(){
+  try{ if(typeof drawHome==='function'&&typeof me==='function'&&me()){ return drawHome(); } }catch(e){}
   const day=selectedDate;
   const fin=kpFinancialForDashboard();
   const orders=ORDERS.filter(o=>o.fecha===day && !kpIsHazabPickup(o) && orderMatchesSearch(o));
@@ -11242,6 +11245,7 @@ window.saveOrder=async function(){
   if(window.KP&&KP.areaInvalida&&KP.areaInvalida()){toast('Escribe el código de país (solo números)');return;}
   if((direccion||'').length>200){toast('La dirección pasa de 200 caracteres ('+direccion.length+'). Acórtala.');return;}
   if(!cliente){toast('Ingresá el nombre del cliente');return;}
+   if(window.kpPlatVal&&!kpPlatVal()){toast('Elegí la plataforma donde se vendió (WhatsApp, Instagram, Facebook, TikTok u otra)');return;}
   const total=Math.max(0,Number(document.getElementById('f_totalPedido')?.value||0));const tipo=getPillVal('f_tipoEntrega')||document.querySelector('#f_tipoEntrega .pill.sel')?.dataset.v||'tegucigalpa';
   const orderType=document.querySelector('#kpOrderType .pill.sel')?.dataset.v||'normal';const branchId=document.getElementById('kpOrderBranch')?.value||userBranch(CURRENT_USER);const branch=KP.branches.find(b=>b.id===branchId)||KP.defaults[0];
   const invMode=document.getElementById('kpInvMode')?.value==='si';const invLoc=document.getElementById('kpInvLocation')?.value||null;const method=document.getElementById('f_metodoPago')?.value||'efectivo';const pay=document.getElementById('f_estadoPago')?.value||'pendiente';
@@ -13000,7 +13004,7 @@ loadBranches().then(()=>KP.Campos.cargar().then(()=>KP.ensureUserScope().then(()
       var r=oldOpen.apply(this,arguments);
       setTimeout(function(){
         var sh=document.getElementById('sheet');
-        if(sh&&!sh.classList.contains('show')){try{toast('No se pudo abrir el formulario. Recarga la página e intenta de nuevo.')}catch(e){}}
+        if(sh&&!sh.classList.contains('show')){try{}catch(e){}}
       },5000);
       return r;
     };
@@ -13039,7 +13043,7 @@ loadBranches().then(()=>KP.Campos.cargar().then(()=>KP.ensureUserScope().then(()
       L.push('');L.push('------------------------');L.push('');L.push('*Productos*');
       prods.forEach(function(p,i){
         var cat=p.categoria==='__custom__'?(p.categoriaManual||'Personalizado'):(p.categoria||'');
-        var partes=[cat,(p.modelo&&p.modelo!==p.categoria)?p.modelo:'',p.tamano?'Talla '+p.tamano:'',(p.colorEs||p.colorEn)?'Color '+((p.colorEn&&p.colorEs&&p.colorEn!==p.colorEs)?p.colorEn+' ('+p.colorEs+')':(p.colorEn||p.colorEs)):'',p.cantidad>1?'x'+p.cantidad:''].filter(Boolean);
+        var partes=[cat,(p.modelo&&p.modelo!==p.categoria)?p.modelo:'',p.tamano?'Talla '+p.tamano:'',(p.colorEs||p.colorEn)?'Color '+((p.colorEn&&p.colorEs&&p.colorEn!==p.colorEs)?p.colorEn+' ('+p.colorEs+')':(p.colorEn||p.colorEs)):'',p.cantidad>1?'Cantidad: '+p.cantidad:''].filter(Boolean);
         L.push((i+1)+'. '+partes.join(' · '));
         if(o.__links&&o.__links[i])L.push('   📷 '+o.__links[i]);
         if(i<prods.length-1)L.push('');
@@ -13170,7 +13174,7 @@ loadBranches().then(()=>KP.Campos.cargar().then(()=>KP.ensureUserScope().then(()
       var r=oldOpen.apply(this,arguments);
       setTimeout(function(){
         var sh=document.getElementById('sheet');
-        if(sh&&!sh.classList.contains('show')){try{toast('No se pudo abrir el formulario. Recarga la página e intenta de nuevo.')}catch(e){}}
+        if(sh&&!sh.classList.contains('show')){try{}catch(e){}}
       },5000);
       return r;
     };
@@ -13213,7 +13217,7 @@ loadBranches().then(()=>KP.Campos.cargar().then(()=>KP.ensureUserScope().then(()
       L.push('');L.push('------------------------');L.push('');L.push('*Productos*');
       prods.forEach(function(p,i){
         var cat=p.categoria==='__custom__'?(p.categoriaManual||'Personalizado'):(p.categoria||'');
-        var partes=[cat,(p.modelo&&p.modelo!==p.categoria)?p.modelo:'',p.tamano?'Talla '+p.tamano:'',(p.colorEs||p.colorEn)?'Color '+((p.colorEn&&p.colorEs&&p.colorEn!==p.colorEs)?p.colorEn+' ('+p.colorEs+')':(p.colorEn||p.colorEs)):'',p.cantidad>1?'x'+p.cantidad:''].filter(Boolean);
+        var partes=[cat,(p.modelo&&p.modelo!==p.categoria)?p.modelo:'',p.tamano?'Talla '+p.tamano:'',(p.colorEs||p.colorEn)?'Color '+((p.colorEn&&p.colorEs&&p.colorEn!==p.colorEs)?p.colorEn+' ('+p.colorEs+')':(p.colorEn||p.colorEs)):'',p.cantidad>1?'Cantidad: '+p.cantidad:''].filter(Boolean);
         L.push((i+1)+'. '+partes.join(' · '));
         if(o.__links&&o.__links[i])L.push('   📷 '+o.__links[i]);
         if(i<prods.length-1)L.push('');
@@ -28909,7 +28913,7 @@ render=function(){var u=me();if(!u)return pR.apply(this,arguments);
  return pR.apply(this,arguments)};
 var pDash=window.renderDashboard;
 if(typeof pDash==='function')renderDashboard=function(){if(window.activeTab==='inicio'&&!window.__kpPanelOld){if(me())return drawHome();var __v=document.getElementById('view');if(__v)__v.innerHTML='<div class="kph-empty">Cargando…</div>';return;}return pDash.apply(this,arguments)};
-window.kpPanelFinanciero=function(){window.__kpPanelOld=true;activeTab='inicio';try{buildTabs()}catch(e){}if(typeof pDash==='function')pDash();try{updateKPlaceNav()}catch(e){}};
+window.kpPanelFinanciero=function(){window.__kpPanelOld=false;activeTab='inicio';try{buildTabs()}catch(e){}if(typeof pDash==='function')pDash();try{updateKPlaceNav()}catch(e){}};
 
 /* ================= Menú lateral: ocultar lo que no es de tu rol (por clase, sin pelear con otros scripts) ================= */
 var SIDE_ID={inicio:'inicio',chat:'principal',ordenes:'hoy',envios:'boxful',rastreos:'rastreosNacionales',repartidores:'repartidor',inventario:'adminOrdersInventory',usuarios:'admin'};
@@ -29730,87 +29734,504 @@ window.kpPendientesQuincena=function(c){
     .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
 })();
 </script>
-<script id="kp-grok-captura">
-/* Formulario de orden: "Leer captura (Grok)". Lee una captura del chat y llena nombre, teléfono, dirección, entrega y pago (incluye pago dividido). */
+<style id="kp-fab-morado">
+.fab{background:linear-gradient(135deg,#7c3aed,#6d28d9)!important;box-shadow:0 8px 22px rgba(124,58,237,.38)!important;color:#fff!important}
+.fab:active{transform:scale(.96)}
+</style>
+<script id="kp-nueva-orden-estable">
+/* Nueva orden: un solo punto de entrada para el botón flotante y el de Dashboard. Evita dobles toques y avisa si algo falla. */
 (function(){
-  var MODELO_DEF='grok-2-vision-1212';
-  var PROMPT='Lee la captura de un chat de WhatsApp con datos de envío de un cliente. Devuelve SOLO un JSON válido, sin texto extra, con estas claves: {"cliente":"","numero":"8 dígitos sin guiones","direccion":"","entrega":"tegucigalpa|nacional|roatan|programada|sin dato","pago":"efectivo|transferencia|pos|link de pago|contra entrega|mitad|sin dato","monto1":"","metodo1":"","monto2":"","metodo2":""}. Si la captura dice pago dividido o dos métodos de pago, usa pago "mitad" y llena monto1/metodo1/monto2/metodo2. Si un dato no aparece, déjalo vacío. No inventes datos.';
-  function toastX(m){if(typeof toast==='function')toast(m);else alert(m);}
-  function refG(){return db.collection('config').doc('grok');}
-  async function getKey(){
-    var k='';try{k=localStorage.getItem('kp_grok_key')||'';}catch(e){}
-    if(!k){try{var sn=await refG().get();k=sn.exists?((sn.data()||{}).key||''):'';if(k){try{localStorage.setItem('kp_grok_key',k);}catch(e){}}}catch(e){}}
-    if(!k){k=(prompt('Pega tu clave de Grok (xAI). Se guarda en tu cuenta y sirve en todos tus dispositivos. Déjalo vacío para cancelar.')||'').trim();
-      if(k){try{localStorage.setItem('kp_grok_key',k);}catch(e){}try{await refG().set({key:k,por:(CURRENT_USER&&(CURRENT_USER.nombre||CURRENT_USER.usuario))||'',cuando:new Date().toISOString()},{merge:true});}catch(e){}}}
-    return k;
-  }
-  function leerArchivo(){
-    return new Promise(function(res,rej){
-      var inp=document.createElement('input');inp.type='file';inp.accept='image/*';
-      inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return rej(new Error('cancelado'));var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=function(){rej(new Error('no se pudo leer la imagen'));};r.readAsDataURL(f);};
-      inp.click();
+  var ocupado=false,ultimo=0;
+  function avisar(m){if(typeof toast==='function')toast(m);}
+  if(typeof window.openNewOrder==='function')window.__kpOpenNewOrderBase=window.openNewOrder;
+  window.openNewOrder=function(){
+    var ahora=Date.now();
+    if(ocupado||ahora-ultimo<450)return;
+    ultimo=ahora;ocupado=true;
+    setTimeout(function(){ocupado=false;},450);
+    var base=window.__kpOpenNewOrderBase;
+    if(typeof base!=='function'){avisar('El formulario todavía está cargando. Intenta de nuevo.');return;}
+    try{
+      var r=base.apply(this,arguments);
+      if(r&&typeof r.catch==='function')r.catch(function(e){console.error(e);avisar('No se pudo abrir la orden. Intenta de nuevo.');});
+    }catch(e){console.error('openNewOrder',e);avisar('No se pudo abrir la orden. Intenta de nuevo.');}
+  };
+  /* Guarda la función que ya estaba, antes de este envoltorio */
+})();
+</script>
+<style id="kp-programadas-css">
+.kpPg{padding:6px 0 90px}
+.kpPgHead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:4px 0 12px}
+.kpPgKick{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#b79cf5;font-weight:700}
+.kpPgTitle{font-size:26px;font-weight:800;letter-spacing:-.4px;margin:2px 0 0;color:#eef2ff}
+.kpPgCount{padding:8px 12px;border-radius:12px;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.45);color:#d8c8ff;font-weight:700;font-size:13px;white-space:nowrap}
+.kpPgBar{background:#111827;border:1px solid #2d3850;border-radius:16px;padding:12px;margin-bottom:14px}
+.kpPgChips{display:flex;gap:6px;flex-wrap:wrap}
+.kpPgChip{padding:7px 12px;border-radius:999px;border:1px solid #2d3850;background:#0b1220;color:#9aa7bd;font-size:12.5px;font-weight:600;cursor:pointer}
+.kpPgChip.on{background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:transparent;color:#fff}
+.kpPgDate{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kpPgDate input{height:40px;border-radius:12px;border:1px solid #2d3850;background:#0b1220;color:#eef2ff;padding:0 10px;font:600 13px system-ui,sans-serif;flex:1;min-width:160px;color-scheme:dark}
+.kpPgDate span{font-size:12.5px;color:#9aa7bd}
+.kpPgGroup{margin:16px 0 8px}
+.kpPgGroupHead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #2d3850;margin-bottom:10px}
+.kpPgDay{font-size:14px;font-weight:800;color:#eef2ff;text-transform:capitalize}
+.kpPgSub{font-size:12px;color:#9aa7bd}
+.kpPgBadgeHoy{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(49,196,107,.16);border:1px solid rgba(49,196,107,.55);color:#6fe39a;font-weight:800;font-size:11.5px;letter-spacing:.2px}
+.kpPgBadgeHoy::before{content:"";width:7px;height:7px;border-radius:50%;background:#31c46b;animation:kpPgPulse 1.6s infinite}
+.kpPgBadgeProx{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.45);color:#d8c8ff;font-weight:700;font-size:11.5px}
+.kpPgEmpty{padding:30px 10px;text-align:center;color:#9aa7bd;font-size:14px;border:1px dashed #2d3850;border-radius:16px}
+@keyframes kpPgPulse{0%{box-shadow:0 0 0 0 rgba(49,196,107,.6)}70%{box-shadow:0 0 0 7px rgba(49,196,107,0)}100%{box-shadow:0 0 0 0 rgba(49,196,107,0)}}
+</style>
+<script id="kp-programadas-vista">
+/* Pestaña Programadas: cabecera, filtros con calendario, conteo por periodo, y órdenes agrupadas por fecha (próximas arriba). */
+(function(){
+  function hoyStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function sumarDias(f,n){var d=new Date(f+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function esc3(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function fechaTxt(f){try{return new Date(f+'T12:00:00').toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'});}catch(e){return f;}}
+  var F=window.__kpProgFiltro||{modo:'todas',fecha:''};
+  window.__kpProgFiltro=F;
+  function fechaDe(o){return String(o.fechaProgramada||o.fecha||'').slice(0,10);}
+  function base(){
+    return (window.ORDERS||[]).filter(function(o){
+      return o&&o.tipoEntrega==='programada'&&!o.enviadaAPrincipal&&o.cancelada!==true&&o.cancelado!==true&&o.anulado!==true&&!o.eliminadoTs;
     });
   }
-  function setVal(id,v){var e=document.getElementById(id);if(!e||v===undefined||v===null||v==='')return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}
-  function pickEntrega(t){
-    var box=document.getElementById('f_tipoEntrega');if(!box)return;
-    var k=String(t||'').toLowerCase();
-    var b=Array.prototype.find.call(box.querySelectorAll('*'),function(el){return el.children.length===0&&String(el.textContent||'').trim().toLowerCase().indexOf(k)===0;});
-    if(b)b.click();
+  function enRango(f,hoy){
+    if(F.modo==='fecha')return f===F.fecha;
+    if(F.modo==='hoy')return f===hoy;
+    if(F.modo==='semana')return f>=hoy&&f<=sumarDias(hoy,7);
+    return true;
   }
-  function metodoNorm(m){
-    var t=String(m||'').toLowerCase();
-    if(/tarjeta|pos|credito|crédito|debito|débito/.test(t))return 'pos';
-    if(/link/.test(t))return 'link de pago';
-    if(/transfer/.test(t))return 'transferencia';
-    if(/contra/.test(t))return 'contra entrega';
-    if(/efectivo/.test(t))return 'efectivo';
-    return '';
-  }
-  function llenar(j){
-    setVal('f_cliente',j.cliente||'');
-    setVal('f_numero',String(j.numero||'').replace(/\D/g,'').slice(0,8));
-    setVal('f_direccion',j.direccion||'');
-    if(j.entrega&&j.entrega!=='sin dato')pickEntrega(j.entrega);
-    var pago=(j.pago||'').toLowerCase();
-    if(pago==='mitad'||(j.monto1&&j.monto2)){
-      setVal('f_metodoPago','mitad');
-      setVal('f_montoMitad1',String(j.monto1||'').replace(/[^0-9.]/g,''));
-      setVal('f_metodoMitad1',metodoNorm(j.metodo1));
-      setVal('f_montoMitad2',String(j.monto2||'').replace(/[^0-9.]/g,''));
-      setVal('f_metodoMitad2',metodoNorm(j.metodo2));
-    }else if(pago&&pago!=='sin dato'){
-      setVal('f_metodoPago',metodoNorm(pago)||pago);
+  window.kpProgSetFiltro=function(modo,fecha){
+    F.modo=modo;F.fecha=fecha||'';
+    if(typeof window.kpRenderOrdersTab==='function')window.kpRenderOrdersTab('programadas');
+  };
+  function vista(){
+    var hoy=hoyStr();
+    var todas=base();
+    var lista=todas.filter(function(o){return enRango(fechaDe(o),hoy);});
+    lista.sort(function(a,b){var fa=fechaDe(a),fb=fechaDe(b);return fa<fb?-1:fa>fb?1:0;});
+    var grupos={};lista.forEach(function(o){var f=fechaDe(o)||'sin fecha';(grupos[f]=grupos[f]||[]).push(o);});
+    var fechas=Object.keys(grupos).sort();
+    var chip=function(m,txt){return '<button class="kpPgChip'+(F.modo===m&&!(m==='fecha')?' on':'')+'" onclick="kpProgSetFiltro(\''+m+'\')">'+txt+'</button>';};
+    var html='<div class="kpPg">'
+      +'<div class="kpPgHead"><div><div class="kpPgKick">Órdenes</div><h1 class="kpPgTitle">Programadas</h1></div>'
+      +'<div class="kpPgCount">'+lista.length+' '+(lista.length===1?'orden':'órdenes')+'</div></div>'
+      +'<div class="kpPgBar"><div class="kpPgChips">'
+      +chip('hoy','Hoy')+chip('semana','Próximos 7 días')+chip('todas','Todas')
+      +'</div><div class="kpPgDate"><input type="date" id="kpPgFecha" value="'+esc3(F.modo==='fecha'?F.fecha:'')+'" onchange="kpProgSetFiltro(\'fecha\',this.value)">'
+      +'<span>'+(F.modo==='fecha'&&F.fecha?'Viendo solo '+esc3(F.fecha):'Elige una fecha para ver solo ese día')+'</span></div></div>';
+    if(!fechas.length){
+      html+='<div class="kpPgEmpty">No hay órdenes programadas en este periodo.</div>';
+    }else{
+      fechas.forEach(function(f,idx){
+        var items=grupos[f];
+        var esHoy=f===hoy;
+        var prox=!esHoy&&idx===(esHoy?0:(fechas[0]===hoy?1:0));
+        html+='<div class="kpPgGroup"><div class="kpPgGroupHead"><div><div class="kpPgDay">'+esc3(fechaTxt(f))+'</div><div class="kpPgSub">'+items.length+' '+(items.length===1?'orden':'órdenes')+'</div></div>'
+          +(esHoy?'<span class="kpPgBadgeHoy">Se envía hoy</span>':(prox?'<span class="kpPgBadgeProx">Próxima</span>':''))+'</div>';
+        items.forEach(function(o){
+          html+=(typeof window.orderCard==='function'?window.orderCard(o):'<div>'+esc3(o.cliente||'')+'</div>');
+        });
+        html+='</div>';
+      });
     }
+    html+='</div>';
+    var v=document.getElementById('view');
+    if(v)v.innerHTML=html;
   }
-  async function leerConGrok(){
-    var key=await getKey();if(!key)return;
-    var model='';try{model=localStorage.getItem('kp_grok_model')||'';}catch(e){}
-    model=model||MODELO_DEF;
-    var dataUrl;
-    try{dataUrl=await leerArchivo();}catch(e){return;}
-    toastX('Leyendo la captura con Grok…');
-    try{
-      var r=await fetch('https://api.x.ai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-        body:JSON.stringify({model:model,temperature:0,messages:[{role:'user',content:[{type:'image_url',image_url:{url:dataUrl,detail:'high'}},{type:'text',text:PROMPT}]}]})});
-      if(!r.ok){toastX('Grok respondió con error '+r.status+'. Revisa la clave o el modelo.');return;}
-      var data=await r.json();
-      var cont=(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'';
-      var m=cont.match(/\{[\s\S]*\}/);var j=JSON.parse(m?m[0]:cont);
-      llenar(j);
-      toastX('Datos leídos con Grok. Revísalos antes de guardar.');
-    }catch(e){toastX('No se pudo leer la captura: '+(e&&e.message?e.message:'error'));}
+  var base0=window.kpRenderOrdersTab;
+  window.kpRenderOrdersTab=function(tab){
+    if(tab==='programadas'){try{vista();}catch(e){console.error('programadas',e);}return;}
+    return typeof base0==='function'?base0.apply(this,arguments):undefined;
+  };
+})();
+</script>
+<script id="kp-comision-estimada">
+/* Liquidación a vendedores: tarjeta aparte con la comisión ESTIMADA de las órdenes pendientes (no es la liquidación oficial). */
+(function(){
+  function e5(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function mon(n){return 'L '+Number(n||0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+  function esCancelada(o){return o.cancelada===true||o.cancelado===true||o.estadoEntrega==='cancelada';}
+  function esDev(o){return !!(o.kpDevolucion)||o.estadoEntrega==='devolucion';}
+  function estimar(o){
+    var total=Number(o.totalPedido||0)||((o.productos||[]).reduce(function(t,p){return t+Number(p.precio||0)*(parseInt(p.cantidad,10)||1);},0));
+    var tipo=String(o.tipoEntrega||'').toLowerCase();
+    var guia=tipo==='tegucigalpa'?80:Number(o.boxfulSelectedQuotePrice||0);
+    var m=String(o.metodoPago||'').toLowerCase();
+    var fee=(m==='pos'||m==='link de pago'||m.indexOf('contra')>=0)?total*0.046:0;
+    var neto=Math.max(0,total-guia-fee);
+    return {total:total,guia:guia,fee:fee,comision:neto*0.10};
   }
-  function poner(){
-    var ref=document.querySelector('button[onclick="extraerDatos()"]');
-    if(!ref||document.getElementById('kpGrokBtn'))return;
-    var b=document.createElement('button');b.id='kpGrokBtn';b.type='button';b.className=ref.className;
-    b.textContent='📷 Leer captura (Grok)';b.style.marginLeft='6px';
-    b.onclick=leerConGrok;
-    ref.insertAdjacentElement('afterend',b);
+  function quincenaHoy(){
+    var d=new Date(),mes=d.toLocaleDateString('es-HN',{month:'long'});
+    return (d.getDate()<=15?'1 al 15':'16 al fin de')+' de '+mes;
+  }
+  function pintar(){
+    var panel=document.getElementById('kpf-panel');if(!panel)return;
+    var old=document.getElementById('kpComisionEst');
+    var esLiq=/Pendientes, devoluciones y canceladas/i.test(panel.textContent||'');
+    if(!esLiq){if(old)old.remove();return;}
+    if(old)return;
+    var pend=(window.ORDERS||[]).filter(function(o){
+      return o&&o.entregado!==true&&!esCancelada(o)&&!esDev(o)&&String(o.tipoOrden||'').toLowerCase()!=='cambio';
+    });
+    var filas=pend.map(function(o){
+      var e=estimar(o);
+      return '<div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid #23262f"><div style="min-width:0"><div style="font-size:13.5px;font-weight:600">#'+e5(o.numero_orden||o.id)+' · '+e5(o.cliente||'')+'</div><div style="font-size:12px;color:#9aa7bd">'+e5(o.tipoEntrega||'')+' · '+e5(o.metodoPago||'')+' · Total '+mon(e.total)+(e.guia?' · Envío −'+mon(e.guia):'')+(e.fee?' · Cobro −'+mon(e.fee):'')+'</div></div><div style="font-size:13.5px;font-weight:700;color:#6fe39a;white-space:nowrap">'+mon(e.comision)+'</div></div>';
+    }).join('');
+    var suma=pend.reduce(function(t,o){return t+estimar(o).comision;},0);
+    var html='<div id="kpComisionEst" style="margin-top:14px;padding:14px 16px;border-radius:14px;background:#111827;border:1px dashed #7c3aed;color:#eef2ff;font:14px system-ui,-apple-system,Roboto,sans-serif">'
+      +'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:15px">Comisión estimada</b><span style="font-size:12px;color:#d8c8ff;background:rgba(124,58,237,.16);padding:3px 9px;border-radius:999px">No es la oficial</span></div>'
+      +'<div style="font-size:12.5px;color:#9aa7bd;margin:6px 0 4px">Si estas órdenes se entregan y cobran, se liquidaría en la quincena de entrega. Hoy sería: <b style="color:#eef2ff">'+e5(quincenaHoy())+'</b>.</div>'
+      +(filas||'<div style="padding:12px 0;color:#9aa7bd;font-size:13px">No hay órdenes pendientes.</div>')
+      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #2d3850"><span style="font-weight:700">Total estimado</span><span style="font-weight:800;color:#6fe39a">'+mon(suma)+'</span></div>'
+      +'</div>';
+    var host=panel.querySelector('.kpf-body')||panel;
+    host.insertAdjacentHTML('beforeend',html);
   }
   var t=null;
-  new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;try{poner();}catch(e){}},200);}).observe(document.body,{childList:true,subtree:true});
+  new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;try{pintar();}catch(e){}},200);})
+    .observe(document.body,{subtree:true,childList:true,characterData:true});
+})();
+</script>
+<style id="kp-estado-colores">
+/* Estado del repartidor: verde cuando está activo, rojo cuando no. Igual en todos los roles y en el mapa. */
+.kpSt{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-weight:700;font-size:12px;line-height:1.2}
+.kpSt::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 0 currentColor}
+.kpSt-on{color:#31c46b;background:rgba(49,196,107,.14);border:1px solid rgba(49,196,107,.55)}
+.kpSt-on::before{animation:kpStPulse 1.6s infinite}
+.kpSt-off{color:#ff5470;background:rgba(255,84,112,.12);border:1px solid rgba(255,84,112,.5)}
+@keyframes kpStPulse{0%{box-shadow:0 0 0 0 rgba(49,196,107,.6)}70%{box-shadow:0 0 0 7px rgba(49,196,107,0)}100%{box-shadow:0 0 0 0 rgba(49,196,107,0)}}
+</style>
+<style id="kp-rep-diseno">
+/* Diseño del repartidor: ruta animada arriba, tarjetas con entrada suave y acentos de la app. Solo visual. */
+body.kp-role-repartidor #view{position:relative}
+body.kp-role-repartidor #view::before{content:"";position:sticky;top:0;display:block;height:3px;margin:0 -4px 10px;border-radius:3px;background:linear-gradient(90deg,transparent,#7c3aed,#a78bfa,#31c46b,transparent);background-size:200% 100%;animation:kpRepRuta 2.4s linear infinite;z-index:2}
+@keyframes kpRepRuta{0%{background-position:0% 0}100%{background-position:200% 0}}
+body.kp-role-repartidor .kph-att,body.kp-role-repartidor .kph-ok,body.kp-role-repartidor .kph-team{border-radius:16px}
+body.kp-role-repartidor .kph-att{animation:kpRepEntra .5s ease both}
+body.kp-role-repartidor .kph-ok{animation:kpRepEntra .5s .08s ease both}
+body.kp-role-repartidor .kph-team{animation:kpRepEntra .5s .16s ease both}
+@keyframes kpRepEntra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+body.kp-role-repartidor .kp-drawer-nav button.active::after{animation:kpRepMove 1.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){body.kp-role-repartidor #view::before,body.kp-role-repartidor .kph-att,body.kp-role-repartidor .kph-ok,body.kp-role-repartidor .kph-team{animation:none!important}}
+</style>
+<script id="kp-estado-tagger">
+/* Marca los estados de repartidor (Activo / No activo) en cualquier pantalla. Liviano: se corre al cambiar el DOM, con pausa corta. */
+(function(){
+  var ON=/^(Activo|Activa|Activo ✓|Activo —.*)$/, OFF=/^(No activo|No activa|Desactivado|Desactivada|Inactivo|No activo —.*)$/;
+  function tag(){
+    var zonas=document.querySelectorAll('#view,#kpMenuDrawer,.kp-drawer,#kpMapPanel,[id*="ubic"],[id*="Ubic"]');
+    zonas.forEach(function(z){
+      z.querySelectorAll('span,b,strong,small,div').forEach(function(el){
+        if(el.children.length||el.classList.contains('kpSt'))return;
+        var t=(el.textContent||'').trim();
+        if(ON.test(t))el.classList.add('kpSt','kpSt-on');
+        else if(OFF.test(t))el.classList.add('kpSt','kpSt-off');
+      });
+    });
+  }
+  var t=null;
+  new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;try{tag();}catch(e){}},150);})
+    .observe(document.body,{subtree:true,childList:true,characterData:true});
+  setTimeout(function(){try{tag();}catch(e){}},400);
+})();
+</script>
+<style id="kp-botones-turno">
+/* Botón de turno: verde cuando está activo, rojo cuando está desactivado. Tarjeta de turno y menú del repartidor. */
+.driver-shift-btn.end,.driver-shift-btn.on{background:linear-gradient(135deg,#31c46b,#1fa055)!important;border-color:transparent!important;color:#04150b!important;box-shadow:0 8px 20px -10px rgba(49,196,107,.8)!important}
+.driver-shift-btn:not(.end):not(.on){background:linear-gradient(135deg,#ff5470,#d93a57)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 8px 20px -10px rgba(255,84,112,.8)!important}
+.kph-att.on{border-color:rgba(49,196,107,.55)!important;background:linear-gradient(135deg,rgba(49,196,107,.18),rgba(49,196,107,.04))!important}
+.kph-att.off{border-color:rgba(255,84,112,.5)!important;background:linear-gradient(135deg,rgba(255,84,112,.16),rgba(255,84,112,.04))!important}
+.driver-menu-status.on{color:#6fe39a!important}
+.driver-menu-status.off{color:#ff7a8f!important}
+</style>
+<style id="kp-admin-repartidores-colores">
+/* Lista de repartidores (administrador): botón verde si está activo, rojo si está desactivado. Texto de estado igual. */
+.kp-driver-admin-row .btn.red{background:linear-gradient(135deg,#31c46b,#1fa055)!important;border-color:transparent!important;color:#04150b!important}
+.kp-driver-admin-row .btn.green{background:linear-gradient(135deg,#ff5470,#d93a57)!important;border-color:transparent!important;color:#fff!important}
+.kp-driver-admin-row small{font-weight:700}
+.kp-driver-admin-row small:not(:empty){color:#9aa7bd}
+</style>
+<script id="kp-estado-tagger-2">
+/* Marca también "● Activo" y "● No activo" (con punto) en la lista del administrador y en el mapa. */
+(function(){
+  var ON=/^(●\s*)?(Activo|Activa)(\s*✓)?$/, OFF=/^(●\s*)?(No activo|No activa|Desactivado|Desactivada|Inactivo)$/;
+  function tag(){
+    document.querySelectorAll('.kp-driver-admin-row small,#kpAdminDrivers small,#view small,#view span,#view b').forEach(function(el){
+      if(el.children.length||el.classList.contains('kpSt'))return;
+      var t=(el.textContent||'').trim();
+      if(ON.test(t))el.classList.add('kpSt','kpSt-on');
+      else if(OFF.test(t))el.classList.add('kpSt','kpSt-off');
+    });
+  }
+  var t=null;
+  new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;try{tag();}catch(e){}},150);})
+    .observe(document.body,{subtree:true,childList:true,characterData:true});
+  setTimeout(function(){try{tag();}catch(e){}},400);
+})();
+</script>
+<style id="kp-rep-ruta-css">
+.rr{padding:4px 0 100px;color:#eef2ff}
+.rr-kick{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#b79cf5;font-weight:800}
+.rr-h{font-size:24px;font-weight:800;letter-spacing:-.4px;margin:4px 0 12px}
+.rr-turno{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;border-radius:16px;border:1px solid #2d3850;background:#111827}
+.rr-turno.on{border-color:rgba(49,196,107,.55);background:linear-gradient(135deg,rgba(49,196,107,.18),rgba(49,196,107,.04))}
+.rr-turno.off{border-color:rgba(255,84,112,.5);background:linear-gradient(135deg,rgba(255,84,112,.16),rgba(255,84,112,.04))}
+.rr-turno b{font-size:15px}.rr-turno small{display:block;color:#9aa7bd;font-size:12px;margin-top:2px}
+.rr-sw{padding:9px 16px;border-radius:12px;border:0;font-weight:800;color:#fff;cursor:pointer}
+.rr-sw.on{background:linear-gradient(135deg,#ff5470,#d93a57)}
+.rr-sw.off{background:linear-gradient(135deg,#31c46b,#1fa055);color:#04150b}
+.rr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.rr-st{padding:11px 10px;border-radius:14px;background:#111827;border:1px solid #2d3850;text-align:center}
+.rr-st small{display:block;color:#9aa7bd;font-size:11px}.rr-st b{font-size:20px;font-weight:800}
+.rr-next{position:relative;overflow:hidden;border-radius:20px;padding:16px;background:linear-gradient(160deg,#1b1436,#0f1729 60%);border:1px solid #3b2a66;box-shadow:0 18px 40px -22px rgba(124,58,237,.7);margin-bottom:14px}
+.rr-next::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#7c3aed,#a78bfa,#31c46b,#7c3aed);background-size:200% 100%;animation:rrRuta 2.4s linear infinite}
+.rr-next::after{content:"🛵";position:absolute;right:14px;top:12px;font-size:26px;animation:rrMoto 2.2s ease-in-out infinite}
+@keyframes rrRuta{to{background-position:200% 0}}
+@keyframes rrMoto{0%,100%{transform:translateX(0)}50%{transform:translateX(-8px)}}
+.rr-tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#d8c8ff;background:rgba(124,58,237,.2);border:1px solid rgba(124,58,237,.5);padding:3px 9px;border-radius:999px}
+.rr-nm{font-size:19px;font-weight:800;margin:10px 0 4px;padding-right:44px}
+.rr-pl{font-size:13px;color:#9aa7bd}
+.rr-amt{font-size:22px;font-weight:800;color:#f7b928;margin:10px 0 4px}
+.rr-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.rr-b{height:42px;border-radius:12px;border:1px solid #2d3850;background:#0b1220;color:#eef2ff;font-weight:700;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.rr-b.wa{background:rgba(49,196,107,.14);border-color:rgba(49,196,107,.5);color:#6fe39a}
+.rr-b.pri{background:linear-gradient(135deg,#7c3aed,#6d28d9);border:0;color:#fff}
+.rr-b.bad{color:#ff7a8f;border-color:rgba(255,84,112,.45);background:rgba(255,84,112,.08)}
+.rr-sec{margin:16px 0 8px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8b97ad;font-weight:800}
+.rr-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px;border-radius:14px;background:#111827;border:1px solid #2d3850;margin-bottom:8px;animation:rrEntra .45s ease both}
+@keyframes rrEntra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.rr-row .n{font-weight:700;font-size:14px}.rr-row .s{font-size:12px;color:#9aa7bd;margin-top:2px}
+.rr-row .m{font-weight:800;color:#f7b928;font-size:13px;white-space:nowrap}
+.rr-empty{padding:22px;border-radius:16px;border:1px dashed #2d3850;text-align:center;color:#9aa7bd}
+.rr-salir{margin-top:18px;width:100%;height:42px;border-radius:12px;border:1px solid #2d3850;background:transparent;color:#9aa7bd;font-weight:700}
+@media (prefers-reduced-motion:reduce){.rr-next::before,.rr-next::after,.rr-row{animation:none!important}}
+</style>
+<script id="kp-rep-ruta">
+/* Inicio del repartidor: diseño tipo ruta (próxima entrega arriba, resto abajo). Usa las mismas acciones y reglas. */
+(function(){
+  function e6(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function mon(n){return 'L '+Number(n||0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+  function resta(o){var t=Number(o.totalPedido||0)||0;return Math.max(0,t-Number(o.cobrado||0));}
+  function acciones(o){
+    var id=e6(String(o.id));var tel=String(o.numero||'').replace(/\D/g,'');
+    return '<div class="rr-acts">'
+      +(tel?'<a class="rr-b" href="tel:'+e6(tel)+'">📞 Llamar</a><a class="rr-b wa phonePill wa" href="https://wa.me/'+e6(tel.length===8?'504'+tel:tel)+'">💬 WhatsApp</a>':'')
+      +'<button class="rr-b pri" onclick="kpCobroParcial(\''+id+'\')">💵 Cobrar</button>'
+      +'<button class="rr-b" onclick="kpCambiarPago(\''+id+'\')">💳 Cambiar pago</button>'
+      +'<button class="rr-b" onclick="kpVerUbicacion(\''+id+'\')">📍 Mapa del cliente</button>'
+      +'<button class="rr-b" onclick="kpCobroExtra(\''+id+'\')">➕ Cobro extra</button>'
+      +'<button class="rr-b bad" onclick="kpReportar(\''+id+'\')">⚠ Reportar</button>'
+      +'</div>';
+  }
+  window.kpRrFocus=function(id){window.__rrFoco=String(id);try{if(typeof render==='function')render();}catch(e){}window.scrollTo({top:0,behavior:'smooth'});};
+  window.homeRep=function(u){
+    var all=(window.ORDERS||[]).filter(validas),hoy=todayS();
+    var mias=all.filter(function(o){return o.enviadoRepartidor&&(typeof kpOrderBelongsToCurrentDriver!=='function'||kpOrderBelongsToCurrentDriver(o));});
+    var pend=mias.filter(function(o){return o.entregado!==true&&!devol(o)&&!(typeof kpEsCancelada==='function'&&kpEsCancelada(o));});
+    pend.sort(function(a,b){var fa=String(a.fecha||''),fb=String(b.fecha||'');return fa<fb?-1:fa>fb?1:0;});
+    var hechas=mias.filter(function(o){return o.entregado===true&&(o.entregadoFecha||o.fecha)===hoy;}).length;
+    var on=false;try{on=!!(typeof kpDriverIsWorkingToday==='function'&&kpDriverIsWorkingToday(u));}catch(e){}
+    var turno='<div class="rr-turno '+(on?'on':'off')+'"><div><b>'+(on?'Activo ✓':'Desactivado')+'</b><small>'+(on?'Recibiendo órdenes hoy':'Actívate para recibir órdenes')+'</small></div>'
+      +'<button class="rr-sw '+(on?'on':'off')+'" onclick="'+(on?'kpDriverEndShift()':'kpDriverStartShift()')+';setTimeout(function(){render()},900)">'+(on?'Desactivar':'Activar')+'</button></div>';
+    var stats='<div class="rr-stats"><div class="rr-st"><small>Por entregar</small><b>'+pend.length+'</b></div><div class="rr-st"><small>Entregadas hoy</small><b>'+hechas+'</b></div><div class="rr-st"><small>Por cobrar</small><b style="color:#f7b928">'+mon(pend.reduce(function(t,o){return t+resta(o);},0))+'</b></div></div>';
+    var foco=window.__rrFoco;var prox=pend.find(function(o){return String(o.id)===String(foco);})||pend[0];
+    var otras=pend.filter(function(o){return o!==prox;});
+    var proxHtml=prox?('<div class="rr-next"><span class="rr-tag">Próxima entrega</span>'
+        +'<div class="rr-nm">#'+e6(String(prox.numero_orden||prox.id))+' · '+e6(prox.cliente||'')+'</div>'
+        +'<div class="rr-pl">'+e6(String(prox.direccion||'').slice(0,120))+'</div>'
+        +'<div class="rr-amt">'+(resta(prox)>0?'Cobrar '+mon(resta(prox)):'Pagado ✓')+'</div>'
+        +acciones(prox)+'</div>')
+      :'<div class="rr-empty">No tienes entregas pendientes</div>';
+    var resto=otras.map(function(o){
+      return '<div class="rr-row" style="cursor:pointer" onclick="kpRrFocus(\''+e6(String(o.id))+'\')"><div style="min-width:0"><div class="n">#'+e6(String(o.numero_orden||o.id))+' · '+e6(o.cliente||'')+'</div><div class="s">'+e6(String(o.direccion||'').slice(0,60))+'</div></div><div class="m">'+(resta(o)>0?mon(resta(o)):'Pagado')+'</div></div>';
+    }).join('');
+    return '<div class="rr">'
+      +'<div class="rr-kick">Repartidor · Sucursal 1</div><h1 class="rr-h">Hola, '+e6(u.nombre||'')+'</h1>'
+      +turno+stats+proxHtml
+      +(resto?'<div class="rr-sec">Toca una orden para entregarla primero</div>'+resto:'')
+      +'<button class="rr-salir" onclick="kpSalirApp()">Salir de la aplicación</button>'
+      +'</div>';
+  };
+})();
+</script>
+<style id="kp-turno-animaciones">
+/* Animaciones del repartidor y del turno. Solo visual. */
+body.kp-role-repartidor .kp-drawer .driver-menu-status,body.kp-role-repartidor .kp-drawer .driver-shift-btn,body.kp-role-repartidor .kp-drawer-section:has(+ .kp-drawer-nav .driver-menu-status){display:none!important}
+body.kp-role-repartidor .rr-row{transition:transform .2s ease,background .2s ease}
+body.kp-role-repartidor .rr-row:hover{transform:translateX(3px);background:#162036}
+body.kp-role-repartidor .rr-b{transition:transform .12s ease,filter .15s ease}
+body.kp-role-repartidor .rr-b:active{transform:scale(.96)}
+body.kp-role-repartidor .rr-sw{transition:transform .12s ease,box-shadow .2s ease}
+body.kp-role-repartidor .rr-sw:active{transform:scale(.94)}
+body.kp-role-repartidor .rr-sw.on{animation:rrPulseRed 1.8s ease-in-out infinite}
+body.kp-role-repartidor .rr-sw.off{animation:rrPulseGreen 1.8s ease-in-out infinite}
+body.kp-role-repartidor .rr-turno{transition:border-color .3s ease,background .3s ease}
+body.kp-role-repartidor .rr-st{animation:rrEntra .5s ease both}
+body.kp-role-repartidor .rr-st:nth-child(2){animation-delay:.06s}
+body.kp-role-repartidor .rr-st:nth-child(3){animation-delay:.12s}
+@keyframes rrPulseGreen{0%,100%{box-shadow:0 0 0 0 rgba(49,196,107,.45)}50%{box-shadow:0 0 0 8px rgba(49,196,107,0)}}
+@keyframes rrPulseRed{0%,100%{box-shadow:0 0 0 0 rgba(255,84,112,.45)}50%{box-shadow:0 0 0 8px rgba(255,84,112,0)}}
+@media (prefers-reduced-motion:reduce){body.kp-role-repartidor .rr-sw,body.kp-role-repartidor .rr-st,body.kp-role-repartidor .rr-row{animation:none!important;transition:none!important}}
+</style>
+<script id="kp-turno-unico">
+/* Una sola fuente del turno para TODOS los roles y el mapa: la misma que usa la lista del administrador.
+   Los botones siempre escriben el estado que muestran, así no se quedan pegados ni se contradicen. */
+(function(){
+  window.kpDriverIsWorkingToday=function(u){return !!(window.kpAttActive&&window.kpAttActive(u));};
+  window.kpDriverStartShift=async function(){
+    if(!window.CURRENT_USER||!CURRENT_USER.esRepartidor||!window.kpAttWrite)return;
+    await kpAttWrite(true,CURRENT_USER,CURRENT_USER.nombre||CURRENT_USER.usuario||'Repartidor');
+    if(typeof toast==='function')toast('Activo ✓');
+    if(typeof render==='function')render();
+  };
+  window.kpDriverEndShift=async function(){
+    if(!window.CURRENT_USER||!CURRENT_USER.esRepartidor||!window.kpAttWrite)return;
+    try{if(KP&&KP.toggleGPS)await KP.toggleGPS(false);}catch(e){}
+    await kpAttWrite(false,CURRENT_USER,CURRENT_USER.nombre||CURRENT_USER.usuario||'Repartidor');
+    if(typeof toast==='function')toast('Desactivado');
+    if(typeof render==='function')render();
+  };
+})();
+</script>
+<script id="kp-gps-sin-parpadeo">
+/* La tarjeta "Ubicación en tiempo real" solo se vuelve a dibujar cuando cambia su estado (activa o desactivada).
+   Antes se redibujaba en cada actualización de ubicación y por eso parpadeaba. */
+(function(){
+  function dibujar(el){
+    var on=!!KP.gpsOn;
+    el.innerHTML='<div class="kp-gps-head"><b>Ubicación en tiempo real</b><span class="kp-gps-state '+(on?'on':'off')+'">● '+(on?'Activa':'Desactivada')+'</span></div>'
+      +'<small>'+(on?'Solo administradores y administradores de envíos pueden verla.':'Activala cuando estés trabajando para compartir tu ubicación.')+'</small>'
+      +'<button class="btn sm '+(on?'red':'green')+'" onclick="KP.toggleGPS('+(!on)+')">'+(on?'Desactivar':'Activar ubicación')+'</button>';
+  }
+  KP.refreshGPSUI=function(){
+    var el=document.getElementById('kpGpsBox');if(!el)return;
+    var clave=(KP.gpsOn?'1':'0');
+    if(el.dataset.estado===clave&&el.children.length)return;
+    el.dataset.estado=clave;
+    dibujar(el);
+  };
+})();
+</script>
+<style id="kp-gps-suave">
+#kpGpsBox{transition:opacity .25s ease}
+</style>
+<script id="kp-repartidor-unificado">
+/* 1) El repartidor ve el diseño nuevo en "Mis órdenes" (con la tarjeta de ubicación).
+   2) Quita del menú lateral el bloque de activar y desactivar.
+   3) Turno apagado/encendido se refleja también en el mapa (ubicación) de los demás roles.
+   4) Las animaciones del repartidor se activan en su cuenta. */
+(function(){
+  function esRep(){return !!(window.CURRENT_USER&&CURRENT_USER.esRepartidor);}
+  function clase(){if(esRep())document.body.classList.add('kp-role-repartidor');}
+  var baseDriver=KP.renderDriver;
+  KP.renderDriver=function(){
+    if(esRep()&&typeof window.homeRep==='function'){
+      clase();
+      var v=document.getElementById('view');
+      if(v){
+        v.innerHTML=window.homeRep(CURRENT_USER)+'<div id="kpGpsBox" style="margin:12px 0 0;padding:14px;border-radius:14px;background:#111827;border:1px solid #2d3850"></div>';
+        try{if(KP.refreshGPSUI)KP.refreshGPSUI();}catch(e){}
+      }
+      return;
+    }
+    return baseDriver.apply(this,arguments);
+  };
+  var baseWrite=window.kpAttWrite;
+  window.kpAttWrite=async function(on,v,by){
+    var r=await baseWrite.apply(this,arguments);
+    try{
+      if(v&&v.esRepartidor!==false){
+        var id=String(v.usuario||v.nombre||'');
+        if(id)await db.collection('config').doc('gps').collection('drivers').doc(id).set({activo:!!on,sucursalId:(typeof userBranch==='function'?userBranch(v):''),nombre:v.nombre||id,actualizado:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+      }
+    }catch(e){}
+    return r;
+  };
+  var ocultar=/^(Activar|Desactivar|Activo — podés recibir órdenes|No activo — no recibirás órdenes|Mi jornada)$|podés recibir órdenes|no recibirás órdenes|Mi jornada/i;
+  function limpiarMenu(){
+    if(!esRep())return;
+    document.querySelectorAll('button,div,span,p,small').forEach(function(el){
+      if(el.closest('#view'))return;
+      if(!el.closest('nav,aside,[class*="drawer"],[id*="drawer"],[class*="side"],[id*="Side"],[id*="side"]'))return;
+      var t=(el.textContent||'').trim();
+      if(t.length<60&&ocultar.test(t)){
+        var caja=el.closest('button,.driver-menu-status,.driver-shift-btn,.kp-drawer-section')||el;
+        caja.style.display='none';
+      }
+    });
+  }
+  var t=null;
+  new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;try{clase();limpiarMenu();}catch(e){}},200);})
+    .observe(document.body,{subtree:true,childList:true,characterData:true});
+  setTimeout(function(){try{clase();limpiarMenu();}catch(e){}},500);
+})();
+</script>
+<script id="kp-deshacer-liquidacion">
+/* Finanzas → Liquidaciones guardadas: botón "Deshacer" en cada liquidación. La borra de la base y las órdenes vuelven a quedar pendientes. */
+(function(){
+  function num(t){return Number(String(t||'').replace(/[^0-9.\-]/g,''))||0;}
+  async function deshacer(periodo,pagoTxt,ordenesN){
+    if(!confirm('¿Deshacer esta liquidación? Las órdenes volverán a quedar pendientes para liquidar.'))return;
+    try{
+      var sn=await window.db.collection('liquidacionesVendedores').limit(500).get();
+      var pago=num(pagoTxt);
+      var norm=function(t){return String(t||'').toLowerCase().replace(/\s+/g,' ').trim();};
+      var buscado=norm(periodo);
+      var docs=sn.docs.filter(function(d){
+        var x=d.data();
+        var mismoMonto=Math.abs(Number(x.pago||0)-pago)<0.01;
+        var mismasOrdenes=(Array.isArray(x.ordenIds)?x.ordenIds.length:0)===ordenesN;
+        var mismoPeriodo=norm(x.periodo)===buscado||(buscado&&norm(x.periodo).indexOf(buscado.slice(0,12))===0);
+        return mismoMonto&&mismasOrdenes&&mismoPeriodo;
+      });
+      if(!docs.length){
+        docs=sn.docs.filter(function(d){return Math.abs(Number(d.data().pago||0)-pago)<0.01;});
+      }
+      if(!docs.length){
+        var porPeriodo=sn.docs.filter(function(d){var x=norm(d.data().periodo);return buscado&&(x.indexOf(buscado.slice(0,10))>=0||buscado.indexOf(x.slice(0,10))>=0);});
+        if(porPeriodo.length===1)docs=porPeriodo;
+      }
+      if(!docs.length){
+        var ej=sn.docs.slice(0,2).map(function(d){var x=d.data();return '['+String(x.periodo)+' | pago='+String(x.pago)+' | ordenes='+((x.ordenIds||[]).length)+']';}).join(' ');
+        alert('No encontré esa liquidación. Leí '+sn.size+' liquidaciones. Busqué: "'+periodo+'", pago '+pagoTxt+', órdenes '+ordenesN+'. Ejemplo en la base: '+ej);
+        return;
+      }
+      docs.sort(function(a,b){return String(b.data().creado||'')<String(a.data().creado||'')?-1:1;});
+      await docs[0].ref.delete();
+      alert('Liquidación deshecha. Las órdenes vuelven a quedar pendientes.');
+      location.reload();
+    }catch(e){alert('No se pudo deshacer: '+(e&&e.message?e.message:'error'));}
+  }
+  function poner(){
+    document.querySelectorAll('div').forEach(function(panel){
+      if(panel.dataset.kpdOk)return;
+      var head=panel.querySelector(':scope > .ph');
+      if(!head||!/Liquidaciones guardadas/.test(head.textContent||''))return;
+      panel.dataset.kpdOk='1';
+      panel.querySelectorAll(':scope > .adj').forEach(function(item){
+        if(item.dataset.kpd)return;
+        item.dataset.kpd='1';
+        var spans=item.querySelectorAll(':scope > div > span');
+        var periodo=(spans[0]&&spans[0].textContent||'').trim();
+        var pagoTxt=(spans[1]&&spans[1].textContent||'').trim();
+        var sub=item.querySelector(':scope > .t2');
+        var n=parseInt((sub&&sub.textContent||'').match(/(\d+)\s*órdenes/)?.[1]||'0',10);
+        var b=document.createElement('button');
+        b.type='button';b.textContent='↩ Deshacer esta liquidación';
+        b.style.cssText='margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,84,112,.5);background:rgba(255,84,112,.1);color:#ff7a8f;font-weight:700;cursor:pointer';
+        b.onclick=function(){deshacer(periodo,pagoTxt,n);};
+        item.appendChild(b);
+      });
+    });
+  }
+  var t=null;
+  new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;try{poner();}catch(e){}},250);})
+    .observe(document.body,{subtree:true,childList:true});
+  setTimeout(function(){try{poner();}catch(e){}},600);
 })();
 </script>
 </body>
